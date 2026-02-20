@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>🔮 사주 선택 길흉 분석기</title>
+<style>
+    body {
+        font-family: Arial;
+        background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+        color: white;
+        text-align: center;
+        padding: 40px;
+    }
+    .container {
+        background: rgba(255,255,255,0.1);
+        padding: 30px;
+        border-radius: 15px;
+        width: 520px;
+        margin: auto;
+        backdrop-filter: blur(10px);
+    }
+    input, textarea, select, button {
+        width: 100%;
+        padding: 10px;
+        margin-top: 10px;
+        border-radius: 8px;
+        border: none;
+    }
+    button {
+        background: #ffcc00;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    .result {
+        margin-top: 20px;
+        font-size: 18px;
+    }
+    .good { color: #00ff99; font-weight: bold; }
+    .bad { color: #ff6666; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🔮 사주 기반 선택 길·흉 분석기</h2>
+
+    <input type="number" id="year" placeholder="출생년도">
+    <input type="number" id="month" placeholder="출생월 (1-12)">
+    <input type="number" id="day" placeholder="출생일 (1-31)">
+    <input type="number" id="hour" placeholder="출생시간 (0-23)">
+    
+    <select id="gender">
+        <option value="male">남성</option>
+        <option value="female">여성</option>
+    </select>
+
+    <textarea id="choiceText" rows="3" placeholder="선택 내용을 자유롭게 입력하세요"></textarea>
+
+    <button onclick="analyze()">분석하기</button>
+
+    <div class="result" id="result"></div>
+</div>
+
+<script>
+
+// ----------------------------
+// 1️⃣ 사주 오행 계산 (가중치 기반)
+// ----------------------------
+function calculateElements(year, month, day, hour) {
+
+    let wood = (year + month) % 30;
+    let fire = (month + day) % 30;
+    let earth = (day + hour) % 30;
+    let metal = (year + hour) % 30;
+    let water = (month + hour) % 30;
+
+    let total = wood + fire + earth + metal + water;
+
+    return {
+        wood: wood/total,
+        fire: fire/total,
+        earth: earth/total,
+        metal: metal/total,
+        water: water/total
+    };
+}
+
+// ----------------------------
+// 2️⃣ 의미 사전
+// ----------------------------
+const semanticMap = {
+    wood: ["이직","성장","확장","이사","도전","시작","창업","기획"],
+    fire: ["사업","홍보","브랜드","발표","유튜브","마케팅","리더"],
+    earth: ["부동산","안정","결혼","가정","건설","저축"],
+    metal: ["투자","주식","금융","계약","협상","수익"],
+    water: ["공부","시험","유학","연구","해외","이동","전환"]
+};
+
+// ----------------------------
+// 3️⃣ 텍스트 분석
+// ----------------------------
+function analyzeText(text) {
+
+    let score = {wood:0, fire:0, earth:0, metal:0, water:0};
+
+    for (let element in semanticMap) {
+        semanticMap[element].forEach(word => {
+            if (text.includes(word)) {
+                score[element] += 1;
+            }
+        });
+    }
+
+    let totalHits = Object.values(score).reduce((a,b)=>a+b,0);
+
+    // 키워드가 없을 경우 문장 길이 기반 자동 분배
+    if (totalHits === 0) {
+        let base = text.length % 5;
+        if (base === 0) score.wood = 1;
+        if (base === 1) score.fire = 1;
+        if (base === 2) score.earth = 1;
+        if (base === 3) score.metal = 1;
+        if (base === 4) score.water = 1;
+    }
+
+    return score;
+}
+
+// ----------------------------
+// 4️⃣ 최종 계산
+// ----------------------------
+function analyze() {
+
+    const year = parseInt(document.getElementById("year").value);
+    const month = parseInt(document.getElementById("month").value);
+    const day = parseInt(document.getElementById("day").value);
+    const hour = parseInt(document.getElementById("hour").value);
+    const text = document.getElementById("choiceText").value;
+
+    if (!year || !month || !day || !hour || !text) {
+        document.getElementById("result").innerHTML = "⚠️ 모든 정보를 입력해주세요.";
+        return;
+    }
+
+    const saju = calculateElements(year, month, day, hour);
+    const textScore = analyzeText(text);
+
+    let compatibility = 0;
+
+    for (let element in textScore) {
+        compatibility += saju[element] * textScore[element];
+    }
+
+    let goodPercent = Math.min(Math.round(compatibility * 100), 100);
+    let badPercent = 100 - goodPercent;
+
+    let interpretation = "";
+    if (goodPercent >= 70) interpretation = "🔥 길운이 강한 선택입니다.";
+    else if (goodPercent >= 40) interpretation = "⚖️ 길흉이 혼재된 선택입니다.";
+    else interpretation = "⚠️ 신중한 접근이 필요합니다.";
+
+    document.getElementById("result").innerHTML =
+        `<div class="good">길 ${goodPercent}%</div>
+         <div class="bad">흉 ${badPercent}%</div><br>
+         ${interpretation}<br><br>
+         <small>※ 참고용 엔터테인먼트 서비스</small>`;
+}
+
+</script>
+
+</body>
+</html>
